@@ -1,7 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#04110e" />
-  <circle cx="256" cy="286" r="142" fill="none" stroke="#34d399" stroke-width="26" stroke-dasharray="2 31" stroke-linecap="round" />
-  <rect x="241" y="102" width="30" height="44" rx="14" fill="#fbbf24" />
-  <circle cx="256" cy="84" r="14" fill="#fbbf24" />
-  <path d="M256 70 L236 32 M256 70 L256 26 M256 70 L276 32" stroke="#fde68a" stroke-width="7" stroke-linecap="round" />
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#0d2e25" />
+      <stop offset="100%" stop-color="#030d0a" />
+    </radialGradient>
+    <radialGradient id="jade" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#a7f3d0" />
+      <stop offset="40%" stop-color="#10b981" />
+      <stop offset="88%" stop-color="#064e3b" />
+      <stop offset="100%" stop-color="#022c22" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7" />
+      <stop offset="45%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#78350f" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <ellipse cx="256" cy="212" rx="116" ry="132" fill="none" stroke="#d97706" stroke-width="5" opacity="0.7" />
+  <g fill="url(#jade)" stroke="#022c22" stroke-width="2">
+    <circle cx="222" cy="338" r="18" /><circle cx="188" cy="322" r="18" /><circle cx="160" cy="296" r="18" />
+    <circle cx="143" cy="260" r="18" /><circle cx="139" cy="220" r="18" /><circle cx="146" cy="178" r="18" />
+    <circle cx="164" cy="139" r="18" /><circle cx="194" cy="107" r="18" /><circle cx="234" cy="86" r="18" />
+    <circle cx="278" cy="86" r="18" /><circle cx="318" cy="107" r="18" /><circle cx="348" cy="139" r="18" />
+    <circle cx="366" cy="178" r="18" /><circle cx="373" cy="220" r="18" /><circle cx="369" cy="260" r="18" />
+    <circle cx="352" cy="296" r="18" /><circle cx="324" cy="322" r="18" /><circle cx="290" cy="338" r="18" />
+  </g>
+  <path d="M242 332 C238 352 246 368 242 388 L270 388 C266 368 274 352 270 332 Z" fill="url(#gold)" />
+  <circle cx="256" cy="396" r="12" fill="url(#gold)" />
+  <rect x="245" y="405" width="22" height="9" rx="4" fill="#fef3c7" />
+  <path d="M247 414 L236 472 M251 414 L244 478 M256 414 L256 482 M261 414 L268 478 M265 414 L276 472" stroke="url(#gold)" stroke-width="5" stroke-linecap="round" />
 </svg>
