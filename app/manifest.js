@@ -1,20 +1,20 @@
 export default function manifest() {
   return {
-    name: "NoorWave — Live Global Tasbih Map",
-    short_name: "NoorWave",
-    description: "Silent global tasbih map with zero chat and zero accounts.",
+    name: "IkhfaWird",
+    short_name: "IkhfaWird",
+    description: "Quiet, anonymous, chat-free global tasbih.",
     start_url: "/",
     display: "standalone",
-    background_color: "#04110e",
-    theme_color: "#04110e",
+    background_color: "#07110e",
+    theme_color: "#07110e",
     orientation: "portrait",
     icons: [
       {
-        src: "/icon.svg",
-        sizes: "any",
-        type: "image/svg+xml",
-        purpose: "any"
-      }
-    ]
+        src: "/icon.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+    ],
   };
 }
