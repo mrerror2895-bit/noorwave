@@ -6,12 +6,13 @@ import {
   cleanRoomCode,
   connectPersistentRoom,
   getStableRoomMemberId,
-  makeRoomCode
+  makeRoomCode,
 } from "../lib/room";
 
-function MiniTasbihRing({ count, color, isPulsing }) {
+function MiniTasbihRing({ count, color }) {
   const totalDots = 33;
-  const lit = count === 0 ? 0 : count % totalDots === 0 ? totalDots : count % totalDots;
+  const lit =
+    count === 0 ? 0 : count % totalDots === 0 ? totalDots : count % totalDots;
 
   return (
     <div
@@ -20,35 +21,21 @@ function MiniTasbihRing({ count, color, isPulsing }) {
         width: "76px",
         height: "76px",
         margin: "0 auto",
-        transform: isPulsing ? "scale(1.08)" : "scale(1)",
-        transition: "transform 160ms ease-out"
       }}
     >
-      <svg width="76" height="76" viewBox="0 0 76 76">
-        {isPulsing && (
-          <circle
-            cx="38"
-            cy="38"
-            r="35"
-            fill="none"
-            stroke={color}
-            strokeWidth="1.6"
-            opacity="0.7"
-          />
-        )}
+      <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
         {Array.from({ length: totalDots }).map((_, i) => {
           const angle = (i / totalDots) * Math.PI * 2 - Math.PI / 2;
           const cx = 38 + Math.cos(angle) * 29;
           const cy = 38 + Math.sin(angle) * 29;
           const active = i < lit;
-          const isNewest = isPulsing && i === lit - 1;
           return (
             <circle
               key={i}
               cx={cx}
               cy={cy}
-              r={isNewest ? 3.2 : active ? 2.2 : 1.1}
-              fill={active ? color : "rgba(238,246,243,0.16)"}
+              r={active ? 2.1 : 1.15}
+              fill={active ? color : "var(--bead-empty)"}
             />
           );
         })}
@@ -62,8 +49,8 @@ function MiniTasbihRing({ count, color, isPulsing }) {
           justifyContent: "center",
           fontSize: "15px",
           fontWeight: 700,
-          color: isPulsing ? color : "#eef6f3",
-          transition: "color 160ms ease-out"
+          color: "var(--fg)",
+          fontVariantNumeric: "tabular-nums",
         }}
       >
         {count}
@@ -73,20 +60,19 @@ function MiniTasbihRing({ count, color, isPulsing }) {
 }
 
 export default function FriendRoom({
-  totalToday,
-  activeColor = "#34d399",
+  totalToday = 0,
+  activeColor = "#10b981",
   activeArabic = "",
-  labels = {}
+  labels = {},
+  visible = true,
 }) {
-  const [open, setOpen] = useState(false);
   const [codeInput, setCodeInput] = useState("");
   const [pinInput, setPinInput] = useState("");
   const [activeRoom, setActiveRoom] = useState("");
   const [activePin, setActivePin] = useState("");
   const [roomState, setRoomState] = useState({ members: [], roomTotal: 0 });
   const [hereIds, setHereIds] = useState([]);
-  const [pulsingMap, setPulsingMap] = useState({});
-  const [syncGlow, setSyncGlow] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
   const [errorMsg, setErrorMsg] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -94,28 +80,16 @@ export default function FriendRoom({
   const stableIdRef = useRef("");
   const baseTotalRef = useRef(null);
   const savedOffsetRef = useRef(0);
-  const pulseTimersRef = useRef({});
-  const recentTapsRef = useRef([]);
-  const syncTimerRef = useRef(null);
 
-  const triggerPulse = (id) => {
-    setPulsingMap((prev) => ({ ...prev, [id]: true }));
-    clearTimeout(pulseTimersRef.current[id]);
-    pulseTimersRef.current[id] = setTimeout(() => {
-      setPulsingMap((prev) => ({ ...prev, [id]: false }));
-    }, 220);
-
-    const now = Date.now();
-    recentTapsRef.current = [
-      ...recentTapsRef.current.filter((item) => now - item.at < 5000 && item.id !== id),
-      { id, at: now }
-    ];
-    if (recentTapsRef.current.length >= 2) {
-      setSyncGlow(true);
-      clearTimeout(syncTimerRef.current);
-      syncTimerRef.current = setTimeout(() => setSyncGlow(false), 1800);
-    }
-  };
+  useEffect(() => {
+    const syncVisibility = () => {
+      setTabVisible(document.visibilityState === "visible");
+    };
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () =>
+      document.removeEventListener("visibilitychange", syncVisibility);
+  }, []);
 
   useEffect(() => {
     stableIdRef.current = getStableRoomMemberId();
@@ -124,15 +98,11 @@ export default function FriendRoom({
       const urlRoom = cleanRoomCode(params.get("room"));
       if (urlRoom.length >= 4) {
         setCodeInput(urlRoom);
-        setOpen(true);
+        setActiveRoom(urlRoom);
       }
     } catch {
       // URL পড়া না গেলে নীরবে চলবে
     }
-    return () => {
-      Object.values(pulseTimersRef.current).forEach((t) => clearTimeout(t));
-      clearTimeout(syncTimerRef.current);
-    };
   }, []);
 
   useEffect(() => {
@@ -141,7 +111,10 @@ export default function FriendRoom({
     const myId = stableIdRef.current || getStableRoomMemberId();
     let initialRoomCount = 0;
     try {
-      initialRoomCount = Number(localStorage.getItem(`noorwave-room-cnt-${activeRoom}`)) || 0;
+      initialRoomCount =
+        Number(localStorage.getItem(`ikhfawird-room-cnt-${activeRoom}`)) ||
+        Number(localStorage.getItem(`noorwave-room-cnt-${activeRoom}`)) ||
+        0;
     } catch {
       initialRoomCount = 0;
     }
@@ -156,9 +129,11 @@ export default function FriendRoom({
       initialColor: activeColor,
       initialArabic: activeArabic,
       onUpdate: (next) => {
-        setRoomState((prev) => (typeof next === "function" ? next(prev) : next));
+        setRoomState((prev) =>
+          typeof next === "function" ? next(prev) : next
+        );
       },
-      onPulseMember: (id) => triggerPulse(id),
+      onPulseMember: () => {},
       onHereSet: (ids) => setHereIds(ids),
       onError: (reason) => {
         setErrorMsg(
@@ -167,7 +142,7 @@ export default function FriendRoom({
             : labels.roomError || "Unable to open room"
         );
         setActiveRoom("");
-      }
+      },
     });
     roomRef.current = conn;
     return () => {
@@ -182,23 +157,28 @@ export default function FriendRoom({
     const delta = Math.max(0, totalToday - baseTotalRef.current);
     const myRoomCount = savedOffsetRef.current + delta;
     try {
-      localStorage.setItem(`noorwave-room-cnt-${activeRoom}`, String(myRoomCount));
+      localStorage.setItem(
+        `ikhfawird-room-cnt-${activeRoom}`,
+        String(myRoomCount)
+      );
     } catch {
       // উপেক্ষা করবে
     }
     const myId = stableIdRef.current;
-    if (delta > 0) {
-      triggerPulse(myId);
-    }
     setRoomState((prev) => {
       const updated = prev.members.map((m) =>
         m.id === myId
-          ? { ...m, count: myRoomCount, color: activeColor, arabic: activeArabic }
+          ? {
+              ...m,
+              count: myRoomCount,
+              color: activeColor,
+              arabic: activeArabic,
+            }
           : m
       );
       return {
         members: updated,
-        roomTotal: updated.reduce((sum, item) => sum + item.count, 0)
+        roomTotal: updated.reduce((sum, item) => sum + item.count, 0),
       };
     });
     roomRef.current.syncCount(myRoomCount, activeColor, activeArabic);
@@ -243,6 +223,10 @@ export default function FriendRoom({
     }
   };
 
+  if (!visible) {
+    return null;
+  }
+
   const myId = stableIdRef.current;
   const fullHundreds = Math.floor(roomState.roomTotal / 100);
   const memberPrefix = labels.memberPrefix || "Member";
@@ -256,114 +240,65 @@ export default function FriendRoom({
 
   return (
     <section
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        padding: "10px 12px",
-        borderRadius: "14px",
-        background: "#061914",
-        border: syncGlow
-          ? "1.5px solid rgba(251,191,36,0.75)"
-          : "1px solid rgba(52,211,153,0.18)",
-        boxShadow: syncGlow ? "0 0 18px rgba(52,211,153,0.28)" : "none",
-        transition: "border-color 220ms ease, box-shadow 220ms ease"
-      }}
+      className="room-card"
+      aria-label={labels.friendsTitle || "Friends Circle"}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: "12px", fontWeight: 600 }}>
+      <div className="room-head">
+        <span className="room-code">
           {activeRoom
-            ? `${activeRoom}${activePin ? " 🔒" : ""} • ${fullHundreds}×100 (${roomState.roomTotal})`
+            ? `${activeRoom}${activePin ? " 🔒" : ""}`
             : labels.friendsTitle || "Friends Circle"}
         </span>
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          style={{
-            background: "#0b221c",
-            color: "#34d399",
-            border: "1px solid rgba(52,211,153,0.35)",
-            borderRadius: "8px",
-            padding: "4px 10px",
-            fontSize: "11px",
-            cursor: "pointer"
-          }}
-        >
-          {open ? "−" : "+"}
-        </button>
+        {activeRoom && (
+          <span className="room-total">
+            {fullHundreds}×100 ({roomState.roomTotal})
+          </span>
+        )}
       </div>
 
       {errorMsg && (
-        <div style={{ fontSize: "11px", color: "#fca5a5" }}>{errorMsg}</div>
+        <div className="room-note" style={{ color: "#f87171" }}>
+          {errorMsg}
+        </div>
       )}
 
-      {open && !activeRoom && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <div style={{ display: "flex", gap: "6px" }}>
+      {!activeRoom && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <div className="room-form-row">
             <input
               type="text"
+              className="flat-input"
               value={codeInput}
               onChange={(e) => setCodeInput(cleanRoomCode(e.target.value))}
               placeholder={labels.roomCodePlaceholder || "ROOM CODE"}
-              style={{
-                flex: 1,
-                padding: "8px 10px",
-                borderRadius: "8px",
-                background: "#04110e",
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.16)",
-                fontSize: "12px"
-              }}
             />
             <input
               type="password"
               inputMode="numeric"
+              className="flat-input"
               value={pinInput}
               onChange={(e) => setPinInput(cleanPin(e.target.value))}
               maxLength={6}
               placeholder={labels.pinPlaceholder || "PIN (opt)"}
-              style={{
-                width: "96px",
-                padding: "8px 10px",
-                borderRadius: "8px",
-                background: "#04110e",
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.16)",
-                fontSize: "12px"
-              }}
             />
           </div>
 
-          <div style={{ display: "flex", gap: "6px" }}>
+          <div className="room-actions">
             <button
               type="button"
+              className="room-btn"
               onClick={() => enterRoom(codeInput)}
-              style={{
-                flex: 1,
-                padding: "8px 10px",
-                borderRadius: "8px",
-                background: "#0b221c",
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.2)",
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
             >
               {labels.joinBtn || "Join"}
             </button>
             <button
               type="button"
+              className="room-btn"
               onClick={() => enterRoom(makeRoomCode())}
               style={{
-                flex: 1,
-                padding: "8px 10px",
-                borderRadius: "8px",
-                background: "#34d399",
-                color: "#04110e",
-                border: "none",
-                fontSize: "12px",
-                fontWeight: 700,
-                cursor: "pointer"
+                borderColor: "var(--accent)",
+                background: "var(--accent-soft)",
+                fontWeight: 600,
               }}
             >
               {labels.newBtn || "New"}
@@ -372,94 +307,92 @@ export default function FriendRoom({
         </div>
       )}
 
-      {open && activeRoom && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <div style={{ display: "flex", gap: "6px" }}>
+      {activeRoom && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          <div className="room-actions">
             <button
               type="button"
+              className="room-btn"
               onClick={copyInviteLink}
-              style={{
-                flex: 1,
-                padding: "6px 10px",
-                borderRadius: "8px",
-                background: "#0b221c",
-                color: "#34d399",
-                border: "1px solid rgba(52,211,153,0.35)",
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
             >
-              {copied ? labels.copied || "Copied!" : labels.copyLink || "Copy Invite Link"}
+              {copied
+                ? labels.copied || "Copied!"
+                : labels.copyLink || "Copy Invite Link"}
             </button>
             <button
               type="button"
+              className="room-btn"
               onClick={leaveRoom}
-              style={{
-                padding: "6px 10px",
-                borderRadius: "8px",
-                background: "#0b221c",
-                color: "#fca5a5",
-                border: "1px solid rgba(248,113,113,0.35)",
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
             >
               {labels.leaveBtn || "Leave"}
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px" }}>
-            {roomState.members.map((m) => {
-              const isPulsing = Boolean(pulsingMap[m.id]);
-              const isHere = m.id === myId || hereIds.includes(m.id);
-              const memberNum = m.slot || String(m.label || "").replace(/\D+/g, "") || "1";
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: "8px",
+            }}
+          >
+            {roomState.members.map((m, idx) => {
+              const isHere =
+                m.id === myId ? tabVisible : hereIds.includes(m.id);
+              const memberNum =
+                m.slot ||
+                String(m.label || "").replace(/\D+/g, "") ||
+                String(idx + 1);
               return (
                 <div
                   key={m.id}
                   style={{
                     position: "relative",
-                    padding: "10px 8px",
-                    borderRadius: "14px",
-                    background: isPulsing
-                      ? `${m.color}22`
-                      : m.id === myId
-                        ? "#0f3329"
-                        : "#04110e",
-                    border: `1.5px solid ${
-                      isPulsing
-                        ? m.color
-                        : m.id === myId
-                          ? `${m.color}99`
-                          : "rgba(52,211,153,0.22)"
+                    padding: "12px 8px",
+                    borderRadius: "16px",
+                    background: "var(--bg)",
+                    border: `1px solid ${
+                      m.id === myId ? "var(--border-strong)" : "var(--border)"
                     }`,
-                    boxShadow: isPulsing ? `0 0 18px ${m.color}66` : "none",
-                    transform: isPulsing ? "scale(1.03)" : "scale(1)",
-                    transition:
-                      "transform 160ms ease-out, box-shadow 180ms ease-out, background 180ms ease-out, border-color 180ms ease-out",
                     textAlign: "center",
                     display: "flex",
                     flexDirection: "column",
-                    gap: "5px"
+                    gap: "5px",
                   }}
                 >
                   <span
+                    className={`presence-dot ${
+                      isHere ? "is-online" : "is-away"
+                    }`}
+                    aria-hidden="true"
                     style={{
                       position: "absolute",
-                      top: "8px",
-                      right: "8px",
-                      width: "7px",
-                      height: "7px",
-                      borderRadius: "50%",
-                      backgroundColor: isHere ? "#34d399" : "rgba(238,246,243,0.28)"
+                      top: "10px",
+                      insetInlineEnd: "10px",
                     }}
                   />
-                  <MiniTasbihRing count={m.count} color={m.color} isPulsing={isPulsing} />
+                  <MiniTasbihRing
+                    count={m.count}
+                    color={m.color || activeColor}
+                  />
                   {m.arabic && (
-                    <div style={{ fontSize: "12px", color: m.color, fontWeight: 600 }}>
+                    <div
+                      dir="rtl"
+                      lang="ar"
+                      style={{
+                        fontSize: "12px",
+                        color: m.color || "var(--fg)",
+                        fontWeight: 600,
+                      }}
+                    >
                       {m.arabic}
                     </div>
                   )}
-                  <div style={{ fontSize: "11px", opacity: 0.85 }}>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      color: "var(--muted)",
+                    }}
+                  >
                     {memberPrefix} {memberNum}
                   </div>
                 </div>
@@ -474,7 +407,7 @@ export default function FriendRoom({
                 height: "4px",
                 borderRadius: "999px",
                 overflow: "hidden",
-                background: "rgba(255,255,255,0.08)"
+                background: "var(--border)",
               }}
             >
               {colorEntries.map(([color, val]) => (
@@ -482,7 +415,7 @@ export default function FriendRoom({
                   key={color}
                   style={{
                     width: `${(val / roomState.roomTotal) * 100}%`,
-                    backgroundColor: color
+                    backgroundColor: color,
                   }}
                 />
               ))}
