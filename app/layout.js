@@ -3,24 +3,40 @@ import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-inter"
+  variable: "--font-inter",
 });
 
 const notoBengali = Noto_Sans_Bengali({
   subsets: ["bengali"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-bengali"
+  variable: "--font-bengali",
 });
 
 export const metadata = {
-  title: "NoorWave — Live Global Tasbih Map",
-  description: "Silent global tasbih map with zero chat and zero accounts."
+  title: "IkhfaWird",
+  description: "Quiet, anonymous, chat-free global tasbih.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon.png",
+    apple: "/icon.png",
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#07110e",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${inter.variable} ${notoBengali.variable}`}>
-      <body className="min-h-screen bg-[#04110e] text-[#eef6f3] antialiased">
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`${inter.variable} ${notoBengali.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-[#07110e] text-[#eef4f2] antialiased">
         {children}
       </body>
     </html>
