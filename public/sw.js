@@ -1,5 +1,5 @@
-const CACHE_NAME = "noorwave-shell-v1";
-const CORE_ASSETS = ["/", "/manifest.webmanifest", "/icon.svg"];
+const CACHE_NAME = "ikhfawird-shell-v1";
+const CORE_ASSETS = ["/", "/manifest.webmanifest", "/icon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
