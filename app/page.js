@@ -21,8 +21,8 @@ import {
   recordGlobalDhikr,
 } from "../lib/realtime";
 
-const PAYMENT_NUMBER = "01XXXXXXXXX";
-const PASS_PRICE_LABEL = "149 BDT";
+const PAYMENT_NUMBER = "01568968291";
+const PASS_PRICE_LABEL = "129 BDT";
 
 const COUNTRIES = [
   { code: "BD", lat: 23.7, lon: 90.4 },
