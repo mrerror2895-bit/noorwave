@@ -2,66 +2,66 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import FriendRoom from "../components/FriendRoom";
-import { DHIKR_ITEMS, LANGUAGES, UI_TEXT, detectInitialLang } from "../lib/i18n";
+import MoodGuide from "../components/MoodGuide";
+import {
+  DHIKR_ITEMS,
+  EXTRA_DHIKR_ITEMS,
+  LANGUAGES,
+  UI_TEXT,
+  detectInitialLang,
+} from "../lib/i18n";
 import {
   enqueueOfflineTap,
   flushOfflineQueue,
-  registerOfflineWorker
+  registerOfflineWorker,
 } from "../lib/offline";
 import {
   createNoorChannel,
   fetchGlobalDailySummary,
-  recordGlobalDhikr
+  recordGlobalDhikr,
 } from "../lib/realtime";
 
-// এখানে আপনার আসল বিকাশ/নগদ নম্বর ও এককালীন দাম বসিয়ে দিন
 const PAYMENT_NUMBER = "01XXXXXXXXX";
 const PASS_PRICE_LABEL = "149 BDT";
 
 const COUNTRIES = [
-  { code: "BD", label: "BD", lat: 23.7, lon: 90.4 },
-  { code: "IN", label: "IN", lat: 22.5, lon: 78.9 },
-  { code: "PK", label: "PK", lat: 30.3, lon: 69.3 },
-  { code: "AF", label: "AF", lat: 33.9, lon: 67.7 },
-  { code: "SA", label: "SA", lat: 23.8, lon: 45.0 },
-  { code: "AE", label: "AE", lat: 24.4, lon: 54.3 },
-  { code: "QA", label: "QA", lat: 25.3, lon: 51.2 },
-  { code: "KW", label: "KW", lat: 29.3, lon: 47.5 },
-  { code: "OM", label: "OM", lat: 21.5, lon: 55.9 },
-  { code: "JO", label: "JO", lat: 31.2, lon: 36.5 },
-  { code: "IR", label: "IR", lat: 32.4, lon: 53.7 },
-  { code: "TR", label: "TR", lat: 39.0, lon: 35.2 },
-  { code: "ID", label: "ID", lat: -2.5, lon: 118.0 },
-  { code: "MY", label: "MY", lat: 4.2, lon: 102.0 },
-  { code: "SG", label: "SG", lat: 1.3, lon: 103.8 },
-  { code: "EG", label: "EG", lat: 26.8, lon: 30.8 },
-  { code: "MA", label: "MA", lat: 31.8, lon: -7.1 },
-  { code: "DZ", label: "DZ", lat: 28.0, lon: 1.6 },
-  { code: "NG", label: "NG", lat: 9.1, lon: 8.7 },
-  { code: "KE", label: "KE", lat: -0.2, lon: 37.9 },
-  { code: "TZ", label: "TZ", lat: -6.3, lon: 34.8 },
-  { code: "GB", label: "GB", lat: 54.0, lon: -2.0 },
-  { code: "FR", label: "FR", lat: 46.2, lon: 2.2 },
-  { code: "DE", label: "DE", lat: 51.1, lon: 10.4 },
-  { code: "UZ", label: "UZ", lat: 41.3, lon: 64.6 },
-  { code: "KZ", label: "KZ", lat: 48.0, lon: 66.9 },
-  { code: "US", label: "US", lat: 38.0, lon: -97.0 },
-  { code: "AU", label: "AU", lat: -25.3, lon: 133.8 }
+  { code: "BD", lat: 23.7, lon: 90.4 },
+  { code: "IN", lat: 22.5, lon: 78.9 },
+  { code: "PK", lat: 30.3, lon: 69.3 },
+  { code: "AF", lat: 33.9, lon: 67.7 },
+  { code: "SA", lat: 23.8, lon: 45.0 },
+  { code: "AE", lat: 24.4, lon: 54.3 },
+  { code: "QA", lat: 25.3, lon: 51.2 },
+  { code: "KW", lat: 29.3, lon: 47.5 },
+  { code: "OM", lat: 21.5, lon: 55.9 },
+  { code: "JO", lat: 31.2, lon: 36.5 },
+  { code: "IR", lat: 32.4, lon: 53.7 },
+  { code: "TR", lat: 39.0, lon: 35.2 },
+  { code: "ID", lat: -2.5, lon: 118.0 },
+  { code: "MY", lat: 4.2, lon: 102.0 },
+  { code: "SG", lat: 1.3, lon: 103.8 },
+  { code: "EG", lat: 26.8, lon: 30.8 },
+  { code: "MA", lat: 31.8, lon: -7.1 },
+  { code: "DZ", lat: 28.0, lon: 1.6 },
+  { code: "NG", lat: 9.1, lon: 8.7 },
+  { code: "KE", lat: -0.2, lon: 37.9 },
+  { code: "TZ", lat: -6.3, lon: 34.8 },
+  { code: "GB", lat: 54.0, lon: -2.0 },
+  { code: "FR", lat: 46.2, lon: 2.2 },
+  { code: "DE", lat: 51.1, lon: 10.4 },
+  { code: "UZ", lat: 41.3, lon: 64.6 },
+  { code: "KZ", lat: 48.0, lon: 66.9 },
+  { code: "US", lat: 38.0, lon: -97.0 },
+  { code: "AU", lat: -25.3, lon: 133.8 },
 ];
 
-const THEMES = [
-  { id: "emerald", bg: "#04110e", panel: "#061914", btn: "#0b221c", accent: "#34d399" },
-  { id: "dawn", bg: "#141008", panel: "#1d170b", btn: "#2b2210", accent: "#fbbf24" },
-  { id: "andalus", bg: "#07101c", panel: "#0b192b", btn: "#122640", accent: "#60a5fa" },
-  { id: "obsidian", bg: "#090a0b", panel: "#111315", btn: "#1b1e22", accent: "#e2e8f0" }
-];
-
-// সর্বোচ্চ ৩টি স্পনসর যোগ করা যাবে। খালি রাখলে নিচে কিছুই দেখাবে না।
-const SPONSOR_SLOTS = [];
+const CORE_IDS = new Set(DHIKR_ITEMS.map((item) => item.id));
 
 function detectCountry() {
   if (typeof Intl === "undefined") return "BD";
-  const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || "").toLowerCase();
+  const tz = (
+    Intl.DateTimeFormat().resolvedOptions().timeZone || ""
+  ).toLowerCase();
   if (tz.includes("dhaka")) return "BD";
   if (tz.includes("riyadh")) return "SA";
   if (tz.includes("dubai")) return "AE";
@@ -89,17 +89,25 @@ function detectCountry() {
   if (tz.includes("tashkent")) return "UZ";
   if (tz.includes("almaty")) return "KZ";
   if (tz.includes("sydney") || tz.includes("melbourne")) return "AU";
-  if (tz.includes("new_york") || tz.includes("chicago") || tz.includes("los_angeles")) return "US";
+  if (
+    tz.includes("new_york") ||
+    tz.includes("chicago") ||
+    tz.includes("los_angeles")
+  ) {
+    return "US";
+  }
   return "BD";
 }
 
 function getOrCreateDeviceId() {
   try {
-    let id = localStorage.getItem("noorwave-device-id");
+    let id =
+      localStorage.getItem("ikhfawird-device-id") ||
+      localStorage.getItem("noorwave-device-id");
     if (!id || id.length < 8) {
       id = `dev-${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
-      localStorage.setItem("noorwave-device-id", id);
     }
+    localStorage.setItem("ikhfawird-device-id", id);
     return id;
   } catch {
     return `dev-${Date.now().toString(36)}`;
@@ -109,7 +117,7 @@ function getOrCreateDeviceId() {
 function project(lat, lon, width, height) {
   return {
     x: ((lon + 180) / 360) * width,
-    y: ((90 - lat) / 180) * height
+    y: ((90 - lat) / 180) * height,
   };
 }
 
@@ -136,13 +144,37 @@ function playSoftDropSound(ctxRef) {
     osc.start();
     osc.stop(ctx.currentTime + 0.09);
   } catch {
-    // অডিও ব্লক থাকলে নীরবে চলবে
+    // অডিও বন্ধ থাকলে নীরবে চলবে
   }
 }
 
+function getCountryLabel(code, lang) {
+  try {
+    const dn = new Intl.DisplayNames([lang, "en"], { type: "region" });
+    return dn.of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
+function getDhikrName(item, lang) {
+  if (!item) return "";
+  if (item.names) {
+    return item.names[lang] || item.names.en || item.id;
+  }
+  return item.title || item.arabic || item.id;
+}
+
 export default function HomePage() {
-  const [lang, setLang] = useState("en");
+  const [entered, setEntered] = useState(true);
+  const [lang, setLang] = useState("bn");
+  const [theme, setTheme] = useState("dark");
   const [country, setCountry] = useState("BD");
+  const [soundOn, setSoundOn] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [tab, setTab] = useState("tasbih");
+  const [showMoreDhikr, setShowMoreDhikr] = useState(false);
   const [activeId, setActiveId] = useState("subhanallah");
   const [counts, setCounts] = useState({
     subhanallah: 0,
@@ -150,13 +182,18 @@ export default function HomePage() {
     allahuakbar: 0,
     astaghfirullah: 0,
     tahlil: 0,
-    salawat: 0
+    salawat: 0,
   });
+  const [customDhikrs, setCustomDhikrs] = useState([]);
+  const [customArabic, setCustomArabic] = useState("");
+  const [customTitle, setCustomTitle] = useState("");
+  const [customTarget, setCustomTarget] = useState("100");
+
   const [globalTotal, setGlobalTotal] = useState(0);
   const [countryTotals, setCountryTotals] = useState({});
   const [activeUsers, setActiveUsers] = useState(0);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [passOpen, setPassOpen] = useState(false);
+  const [sheet, setSheet] = useState(null); // "map" | "pass" | null
+
   const [passInput, setPassInput] = useState("");
   const [passToken, setPassToken] = useState("");
   const [passStatus, setPassStatus] = useState("");
@@ -164,46 +201,51 @@ export default function HomePage() {
   const [orderTrx, setOrderTrx] = useState("");
   const [orderStatus, setOrderStatus] = useState("");
   const [lifetimeStats, setLifetimeStats] = useState({ total: 0, days: 0 });
-  const [themeId, setThemeId] = useState("emerald");
-  const [soundOn, setSoundOn] = useState(false);
-  const [tapScale, setTapScale] = useState(1);
-  const [sponsorIndex, setSponsorIndex] = useState(0);
+  const [deviceId, setDeviceId] = useState("anon");
+  const [utcTick, setUtcTick] = useState(() => Date.now());
 
-  const canvasRef = useRef(null);
-  const ripplesRef = useRef([]);
-  const arcsRef = useRef([]);
   const channelRef = useRef(null);
-  const lastRemoteRef = useRef(null);
   const audioCtxRef = useRef(null);
-  const countryTotalsRef = useRef({});
   const syncTimerRef = useRef(null);
-  const sessionIdRef = useRef(`s-${Math.random().toString(36).slice(2, 10)}`);
-
-  useEffect(() => {
-    countryTotalsRef.current = countryTotals;
-  }, [countryTotals]);
+  const sessionIdRef = useRef(
+    `s-${Math.random().toString(36).slice(2, 10)}`
+  );
 
   const langObj = useMemo(
     () => LANGUAGES.find((item) => item.code === lang) || LANGUAGES[0],
     [lang]
   );
+  const rtl = langObj.dir === "rtl";
   const text = UI_TEXT[lang] || UI_TEXT.en;
+
+  const allDhikrs = useMemo(
+    () => [...DHIKR_ITEMS, ...EXTRA_DHIKR_ITEMS, ...customDhikrs],
+    [customDhikrs]
+  );
+
   const activeDhikr = useMemo(
-    () => DHIKR_ITEMS.find((item) => item.id === activeId) || DHIKR_ITEMS[0],
-    [activeId]
+    () => allDhikrs.find((item) => item.id === activeId) || DHIKR_ITEMS[0],
+    [allDhikrs, activeId]
   );
-  const theme = useMemo(
-    () => THEMES.find((t) => t.id === (passToken ? themeId : "emerald")) || THEMES[0],
-    [passToken, themeId]
+
+  const totalToday = Object.values(counts).reduce(
+    (sum, n) => sum + (Number(n) || 0),
+    0
   );
-  const totalToday = Object.values(counts).reduce((sum, n) => sum + n, 0);
   const displayedGlobal = Math.max(globalTotal, totalToday);
-  const isFriday = new Date().getDay() === 5;
-  const activeSponsor =
-    SPONSOR_SLOTS.length > 0 ? SPONSOR_SLOTS[sponsorIndex % Math.min(3, SPONSOR_SLOTS.length)] : null;
+
+  useEffect(() => {
+    document.documentElement.dir = rtl ? "rtl" : "ltr";
+    document.documentElement.lang = lang;
+  }, [lang, rtl]);
 
   const syncHistory = async (tokenToUse, currentCounts) => {
-    if (!tokenToUse || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+    if (
+      !tokenToUse ||
+      (typeof navigator !== "undefined" && !navigator.onLine)
+    ) {
+      return;
+    }
     try {
       const res = await fetch("/api/history", {
         method: "POST",
@@ -211,37 +253,45 @@ export default function HomePage() {
         body: JSON.stringify({
           token: tokenToUse,
           day: getTodayUtcKey(),
-          counts: currentCounts
-        })
+          counts: currentCounts,
+        }),
       });
       if (!res.ok) return;
       const data = await res.json();
       if (!data?.ok) return;
       setLifetimeStats({
         total: Number(data.lifetimeTotal) || 0,
-        days: Number(data.activeDays) || 0
+        days: Number(data.activeDays) || 0,
       });
       if (data.today && typeof data.today === "object") {
         setCounts((prev) => {
           const merged = { ...prev };
-          for (const key of Object.keys(merged)) {
-            merged[key] = Math.max(Number(prev[key]) || 0, Number(data.today[key]) || 0);
+          for (const key of Object.keys(data.today)) {
+            merged[key] = Math.max(
+              Number(prev[key]) || 0,
+              Number(data.today[key]) || 0
+            );
           }
           try {
-            localStorage.setItem(`noorwave-${getTodayUtcKey()}`, JSON.stringify(merged));
+            localStorage.setItem(
+              `ikhfawird-${getTodayUtcKey()}`,
+              JSON.stringify(merged)
+            );
           } catch {
-            // স্টোরেজ বন্ধ থাকলে উপেক্ষা করবে
+            // স্টোরেজ বন্ধ থাকলে নীরবে চলবে
           }
           return merged;
         });
       }
     } catch {
-      // অফলাইন হলে পরের সিঙ্কে যুক্ত হবে
+      // নেটওয়ার্ক না থাকলে নীরবে চলবে
     }
   };
 
   const unlockWithCode = async (rawCode, currentCounts) => {
-    const cleanCode = String(rawCode || "").trim().toUpperCase();
+    const cleanCode = String(rawCode || "")
+      .trim()
+      .toUpperCase();
     setPassStatus("...");
     try {
       const res = await fetch("/api/unlock", {
@@ -249,18 +299,20 @@ export default function HomePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: cleanCode,
-          deviceId: getOrCreateDeviceId()
-        })
+          deviceId: getOrCreateDeviceId(),
+        }),
       });
       const data = await res.json();
       if (data?.ok && data.token) {
         setPassToken(data.token);
         setPassInput(cleanCode);
-        setPassStatus(`${cleanCode} (${data.usedDevices}/${data.maxDevices})`);
+        setPassStatus(
+          `${cleanCode} (${data.usedDevices}/${data.maxDevices})`
+        );
         try {
-          localStorage.setItem("noorwave-pass-token", data.token);
+          localStorage.setItem("ikhfawird-pass-token", data.token);
         } catch {
-          // স্টোরেজ বন্ধ থাকলে শুধু বর্তমান সেশনে থাকবে
+          // উপেক্ষা করবে
         }
         await syncHistory(data.token, currentCounts);
         return true;
@@ -279,9 +331,41 @@ export default function HomePage() {
     window.addEventListener("online", onOnline);
     flushOfflineQueue(recordGlobalDhikr);
 
-    setLang(detectInitialLang());
+    setDeviceId(getOrCreateDeviceId());
+    const initialLang = detectInitialLang();
+    try {
+      const savedLang = localStorage.getItem("ikhfawird-lang");
+      setLang(savedLang || initialLang);
+    } catch {
+      setLang(initialLang);
+    }
     setCountry(detectCountry());
-    setSponsorIndex(Math.floor(Math.random() * 3));
+
+    const params = new URLSearchParams(window.location.search);
+    const hasRoom = Boolean(params.get("room"));
+    if (hasRoom) {
+      setTab("circle");
+    }
+
+    const navEntry = performance.getEntriesByType("navigation")?.[0];
+    const isReload = navEntry && navEntry.type === "reload";
+    let sessionEntered = false;
+    try {
+      sessionEntered = sessionStorage.getItem("ikhfawird-entered") === "1";
+    } catch {
+      sessionEntered = false;
+    }
+
+    if (hasRoom || isReload || sessionEntered) {
+      setEntered(true);
+      try {
+        sessionStorage.setItem("ikhfawird-entered", "1");
+      } catch {
+        // উপেক্ষা করবে
+      }
+    } else {
+      setEntered(false);
+    }
 
     const todayKey = getTodayUtcKey();
     let localCounts = {
@@ -290,186 +374,98 @@ export default function HomePage() {
       allahuakbar: 0,
       astaghfirullah: 0,
       tahlil: 0,
-      salawat: 0
+      salawat: 0,
     };
 
     try {
-      const saved = localStorage.getItem(`noorwave-${todayKey}`);
-      if (saved) {
-        localCounts = { ...localCounts, ...JSON.parse(saved) };
+      const savedTheme = localStorage.getItem("ikhfawird-theme") || "dark";
+      setTheme(savedTheme);
+      document.documentElement.setAttribute("data-theme", savedTheme);
+
+      const savedCounts =
+        localStorage.getItem(`ikhfawird-${todayKey}`) ||
+        localStorage.getItem(`noorwave-${todayKey}`);
+      if (savedCounts) {
+        localCounts = { ...localCounts, ...JSON.parse(savedCounts) };
         setCounts(localCounts);
       }
-      const savedActive = localStorage.getItem("noorwave-active-dhikr");
-      if (savedActive && DHIKR_ITEMS.some((d) => d.id === savedActive)) {
+
+      const savedCustom = localStorage.getItem("ikhfawird_custom_dhikrs");
+      if (savedCustom) {
+        const parsed = JSON.parse(savedCustom);
+        if (Array.isArray(parsed)) setCustomDhikrs(parsed);
+      }
+
+      const savedActive =
+        localStorage.getItem("ikhfawird-active-dhikr") ||
+        localStorage.getItem("noorwave-active-dhikr");
+      if (savedActive) {
         setActiveId(savedActive);
       }
-      const savedTheme = localStorage.getItem("noorwave-theme");
-      if (savedTheme && THEMES.some((t) => t.id === savedTheme)) {
-        setThemeId(savedTheme);
-      }
-      const savedTrx = localStorage.getItem("noorwave-pending-trx");
-      if (savedTrx) {
-        setOrderTrx(savedTrx);
-      }
-      const savedToken = localStorage.getItem("noorwave-pass-token");
-      if (savedToken && /^[a-f0-9]{64}$/.test(savedToken)) {
+
+      const savedTrx =
+        localStorage.getItem("ikhfawird-pending-trx") ||
+        localStorage.getItem("noorwave-pending-trx");
+      if (savedTrx) setOrderTrx(savedTrx);
+
+      const savedToken =
+        localStorage.getItem("ikhfawird-pass-token") ||
+        localStorage.getItem("noorwave-pass-token");
+      if (savedToken && /^[a-f0-9]{64}$/i.test(savedToken)) {
         setPassToken(savedToken);
         syncHistory(savedToken, localCounts);
       }
     } catch {
-      // স্টোরেজ বন্ধ থাকলে ডিফল্ট মান থাকবে
+      // স্টোরেজ বন্ধ থাকলে নীরবে চলবে
     }
 
     fetchGlobalDailySummary(todayKey).then(({ total, byCountry }) => {
       if (total > 0) setGlobalTotal(total);
-      if (Object.keys(byCountry).length > 0) setCountryTotals(byCountry);
+      if (byCountry && Object.keys(byCountry).length > 0) {
+        setCountryTotals(byCountry);
+      }
     });
 
-    return () => window.removeEventListener("online", onOnline);
+    const tickTimer = setInterval(() => setUtcTick(Date.now()), 15000);
+
+    return () => {
+      window.removeEventListener("online", onOnline);
+      clearInterval(tickTimer);
+    };
   }, []);
 
   useEffect(() => {
     const channel = createNoorChannel({
       sessionId: sessionIdRef.current,
       countryCode: country,
-      onPulse: ({ country: remoteCountry, dhikr }) => {
-        const item = DHIKR_ITEMS.find((d) => d.id === dhikr) || DHIKR_ITEMS[0];
-        ripplesRef.current.push({
-          country: remoteCountry,
-          color: item.color,
-          born: performance.now()
-        });
+      onPulse: ({ country: remoteCountry }) => {
         setGlobalTotal((prev) => prev + 1);
         setCountryTotals((prev) => ({
           ...prev,
-          [remoteCountry]: (prev[remoteCountry] || 0) + 1
+          [remoteCountry]: (prev[remoteCountry] || 0) + 1,
         }));
-        lastRemoteRef.current = { country: remoteCountry, at: performance.now() };
-        if (remoteCountry !== country) {
-          arcsRef.current.push({
-            from: country,
-            to: remoteCountry,
-            color: item.color,
-            born: performance.now()
-          });
-        }
       },
-      onPresence: (count) => setActiveUsers(count)
+      onPresence: (count) => setActiveUsers(count),
     });
     channelRef.current = channel;
     return () => channel.cleanup();
   }, [country]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    let frameId;
-
-    const render = (now) => {
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.clientWidth;
-      const height = canvas.clientHeight;
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      const utcHours = new Date().getUTCHours() + new Date().getUTCMinutes() / 60;
-      const sunLon = ((12 - utcHours) / 24) * 360;
-      const sunX = (((sunLon + 180) % 360) / 360) * width;
-      const glow = ctx.createRadialGradient(
-        sunX,
-        height * 0.45,
-        10,
-        sunX,
-        height * 0.45,
-        width * 0.46
-      );
-      glow.addColorStop(0, "rgba(251, 191, 36, 0.08)");
-      glow.addColorStop(1, "rgba(4, 17, 14, 0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
-
-      ctx.fillStyle = "rgba(52, 211, 153, 0.08)";
-      const step = Math.max(18, Math.floor(width / 26));
-      for (let x = step / 2; x < width; x += step) {
-        for (let y = step / 2; y < height; y += step) {
-          ctx.fillRect(x, y, 1.5, 1.5);
-        }
-      }
-
-      const activeMap = countryTotalsRef.current;
-      for (const c of COUNTRIES) {
-        const pt = project(c.lat, c.lon, width, height);
-        const isMine = c.code === country;
-        const hasActivity = (activeMap[c.code] || 0) > 0;
-
-        if (hasActivity && !isMine) {
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(52, 211, 153, 0.16)";
-          ctx.fill();
-        }
-
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, isMine ? 4.2 : hasActivity ? 3 : 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = isMine
-          ? "#fbbf24"
-          : hasActivity
-            ? "#34d399"
-            : "rgba(167, 243, 208, 0.42)";
-        ctx.fill();
-      }
-
-      arcsRef.current = arcsRef.current.filter((a) => now - a.born < 2600);
-      for (const a of arcsRef.current) {
-        const c1 = COUNTRIES.find((c) => c.code === a.from);
-        const c2 = COUNTRIES.find((c) => c.code === a.to);
-        if (!c1 || !c2) continue;
-        const p1 = project(c1.lat, c1.lon, width, height);
-        const p2 = project(c2.lat, c2.lon, width, height);
-        const progress = (now - a.born) / 2600;
-        ctx.beginPath();
-        ctx.moveTo(p1.x, p1.y);
-        ctx.quadraticCurveTo((p1.x + p2.x) / 2, Math.min(p1.y, p2.y) - 42, p2.x, p2.y);
-        ctx.strokeStyle = a.color;
-        ctx.globalAlpha = Math.max(0, 1 - progress) * 0.85;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-
-      ripplesRef.current = ripplesRef.current.filter((r) => now - r.born < 1800);
-      for (const r of ripplesRef.current) {
-        const c = COUNTRIES.find((item) => item.code === r.country);
-        if (!c) continue;
-        const pt = project(c.lat, c.lon, width, height);
-        const progress = (now - r.born) / 1800;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 4 + progress * 48, 0, Math.PI * 2);
-        ctx.strokeStyle = r.color;
-        ctx.globalAlpha = Math.max(0, (1 - progress) * 0.85);
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-
-      frameId = requestAnimationFrame(render);
-    };
-
-    frameId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(frameId);
-  }, [country]);
+  const handleEnterApp = () => {
+    setEntered(true);
+    try {
+      sessionStorage.setItem("ikhfawird-entered", "1");
+    } catch {
+      // উপেক্ষা করবে
+    }
+  };
 
   const handleSelectDhikr = (id) => {
     setActiveId(id);
     try {
-      localStorage.setItem("noorwave-active-dhikr", id);
+      localStorage.setItem("ikhfawird-active-dhikr", id);
     } catch {
-      // স্টোরেজ বন্ধ থাকলে উপেক্ষা করবে
+      // উপেক্ষা করবে
     }
   };
 
@@ -477,56 +473,41 @@ export default function HomePage() {
     const nextValue = (counts[activeId] || 0) + 1;
     const nextCounts = {
       ...counts,
-      [activeId]: nextValue
+      [activeId]: nextValue,
     };
     setCounts(nextCounts);
     setGlobalTotal((prev) => prev + 1);
     setCountryTotals((prev) => ({
       ...prev,
-      [country]: (prev[country] || 0) + 1
+      [country]: (prev[country] || 0) + 1,
     }));
 
-    setTapScale(0.965);
-    setTimeout(() => setTapScale(1), 95);
-
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-      navigator.vibrate(nextValue % activeDhikr.target === 0 ? 35 : 12);
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
+      const target = Number(activeDhikr.target) || 33;
+      navigator.vibrate(nextValue % target === 0 ? 35 : 12);
     }
 
     try {
-      localStorage.setItem(`noorwave-${getTodayUtcKey()}`, JSON.stringify(nextCounts));
+      localStorage.setItem(
+        `ikhfawird-${getTodayUtcKey()}`,
+        JSON.stringify(nextCounts)
+      );
     } catch {
-      // স্টোরেজ বন্ধ থাকলে উপেক্ষা করবে
+      // উপেক্ষা করবে
     }
 
-    const now = performance.now();
-    ripplesRef.current.push({
-      country,
-      color: activeDhikr.color,
-      born: now
-    });
-
-    if (
-      lastRemoteRef.current &&
-      lastRemoteRef.current.country !== country &&
-      now - lastRemoteRef.current.at < 8000
-    ) {
-      arcsRef.current.push({
-        from: country,
-        to: lastRemoteRef.current.country,
-        color: activeDhikr.color,
-        born: now
-      });
-    }
-
+    const dbDhikrId = CORE_IDS.has(activeId) ? activeId : "subhanallah";
     if (channelRef.current) {
-      channelRef.current.sendPulse(country, activeId);
+      channelRef.current.sendPulse(country, dbDhikrId);
     }
 
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      enqueueOfflineTap(country, activeId);
+      enqueueOfflineTap(country, dbDhikrId);
     } else {
-      recordGlobalDhikr(country, activeId);
+      recordGlobalDhikr(country, dbDhikrId);
     }
 
     if (passToken) {
@@ -541,6 +522,38 @@ export default function HomePage() {
     }
   };
 
+  const handleAddCustomDhikr = (e) => {
+    e.preventDefault();
+    if (!passToken) {
+      setSheet("pass");
+      return;
+    }
+    const arabicClean = customArabic.trim();
+    const titleClean = customTitle.trim();
+    const targetNum = Math.max(1, Math.min(10000, Number(customTarget) || 33));
+    if (!arabicClean && !titleClean) return;
+
+    const item = {
+      id: `custom_${Date.now().toString(36)}`,
+      arabic: arabicClean || titleClean,
+      title: titleClean || arabicClean,
+      target: targetNum,
+      color: "#10b981",
+      group: "custom",
+    };
+    const next = [...customDhikrs, item];
+    setCustomDhikrs(next);
+    setCustomArabic("");
+    setCustomTitle("");
+    setCustomTarget("100");
+    handleSelectDhikr(item.id);
+    try {
+      localStorage.setItem("ikhfawird_custom_dhikrs", JSON.stringify(next));
+    } catch {
+      // উপেক্ষা করবে
+    }
+  };
+
   const handleUnlockPass = async (e) => {
     e.preventDefault();
     await unlockWithCode(passInput, counts);
@@ -552,15 +565,15 @@ export default function HomePage() {
     if (!cleanTrx) return;
     setOrderStatus("...");
     try {
-      localStorage.setItem("noorwave-pending-trx", cleanTrx);
+      localStorage.setItem("ikhfawird-pending-trx", cleanTrx);
     } catch {
-      // স্টোরেজ বন্ধ থাকলে উপেক্ষা করবে
+      // উপেক্ষা করবে
     }
     try {
       const res = await fetch("/api/order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ trxId: cleanTrx, method: orderMethod })
+        body: JSON.stringify({ trxId: cleanTrx, method: orderMethod }),
       });
       const data = await res.json();
       if (!data?.ok) {
@@ -577,564 +590,598 @@ export default function HomePage() {
       setOrderStatus("offline");
     }
   };
-
   const handleSaveCard = () => {
     const card = document.createElement("canvas");
     card.width = 720;
-    card.height = 960;
+    card.height = 900;
     const ctx = card.getContext("2d");
+    if (!ctx) return;
 
-    const bg = ctx.createRadialGradient(360, 380, 40, 360, 440, 520);
-    bg.addColorStop(0, theme.panel);
-    bg.addColorStop(1, theme.bg);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 720, 960);
+    const dark = theme === "dark";
+    ctx.fillStyle = dark ? "#07110e" : "#f6f8f7";
+    ctx.fillRect(0, 0, card.width, card.height);
 
-    const rings = [
-      {
-        count: counts.subhanallah === 0 ? 0 : counts.subhanallah % 33 || 33,
-        total: 33,
-        r: 102,
-        color: "#34d399"
-      },
-      {
-        count: counts.alhamdulillah === 0 ? 0 : counts.alhamdulillah % 33 || 33,
-        total: 33,
-        r: 148,
-        color: "#fbbf24"
-      },
-      {
-        count: counts.allahuakbar === 0 ? 0 : counts.allahuakbar % 34 || 34,
-        total: 34,
-        r: 194,
-        color: "#bae6fd"
-      }
-    ];
+    ctx.fillStyle = dark ? "#0d1a16" : "#ffffff";
+    ctx.strokeStyle = dark
+      ? "rgba(238,244,242,0.18)"
+      : "rgba(16,38,31,0.16)";
+    ctx.lineWidth = 2;
+    ctx.fillRect(48, 48, 624, 804);
+    ctx.strokeRect(48, 48, 624, 804);
 
-    for (const ring of rings) {
-      for (let i = 0; i < ring.total; i++) {
-        const angle = (i / ring.total) * Math.PI * 2 - Math.PI / 2;
-        const x = 360 + Math.cos(angle) * ring.r;
-        const y = 390 + Math.sin(angle) * ring.r;
-        ctx.beginPath();
-        ctx.arc(x, y, i < ring.count ? 5.8 : 3, 0, Math.PI * 2);
-        ctx.fillStyle = i < ring.count ? ring.color : "rgba(255,255,255,0.14)";
-        ctx.fill();
-      }
+    ctx.fillStyle = dark ? "#eef4f2" : "#10261f";
+    ctx.textAlign = "center";
+    ctx.font = "600 42px sans-serif";
+    ctx.fillText(activeDhikr.arabic, 360, 320);
+
+    ctx.font = "500 24px sans-serif";
+    ctx.fillText(getDhikrName(activeDhikr, lang), 360, 390);
+
+    ctx.font = "700 68px sans-serif";
+    ctx.fillText(`${counts[activeId] || 0}`, 360, 495);
+
+    ctx.font = "400 24px sans-serif";
+    ctx.fillText(`${text.todayTotal}: ${totalToday}`, 360, 565);
+
+    if (!passToken) {
+      ctx.globalAlpha = 0.55;
+      ctx.font = "400 20px sans-serif";
+      ctx.fillText(window.location.host, 360, 812);
+      ctx.globalAlpha = 1;
     }
 
-    ctx.textAlign = "center";
-    ctx.fillStyle = activeDhikr.color;
-    ctx.font = "600 32px sans-serif";
-    ctx.fillText(activeDhikr.arabic, 360, 382);
-
-    ctx.fillStyle = "#eef6f3";
-    ctx.font = "700 40px sans-serif";
-    ctx.fillText(String(totalToday), 360, 434);
-
-    ctx.font = "500 22px sans-serif";
-    ctx.fillStyle = "rgba(238,246,243,0.78)";
-    ctx.fillText(`${getTodayUtcKey()}  •  ${displayedGlobal.toLocaleString()}`, 360, 685);
-
-    ctx.font = "600 22px sans-serif";
-    ctx.fillStyle = theme.accent;
-    ctx.fillText("NoorWave", 360, 745);
-
     const link = document.createElement("a");
-    link.download = `noorwave-${getTodayUtcKey()}.png`;
+    link.download = `ikhfawird-${activeDhikr.id}.png`;
     link.href = card.toDataURL("image/png");
     link.click();
   };
 
-  const renderBeadRing = (item, radius, totalDots) => {
-    const raw = counts[item.id] || 0;
-    const lit = raw === 0 ? 0 : raw % totalDots === 0 ? totalDots : raw % totalDots;
-    return Array.from({ length: totalDots }).map((_, i) => {
-      const angle = (i / totalDots) * Math.PI * 2 - Math.PI / 2;
-      const cx = 130 + Math.cos(angle) * radius;
-      const cy = 130 + Math.sin(angle) * radius;
-      const active = i < lit;
-      return (
-        <circle
-          key={`${item.id}-${i}`}
-          cx={cx}
-          cy={cy}
-          r={totalDots > 50 ? (active ? 2.2 : 1.2) : active ? 3.5 : 1.9}
-          fill={active ? item.color : "rgba(238,246,243,0.16)"}
-        />
-      );
-    });
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("ikhfawird-theme", next);
+    } catch {
+      // উপেক্ষা করবে
+    }
   };
 
-  const coreItems = DHIKR_ITEMS.filter((item) => item.group === "core");
-  const extraItems = DHIKR_ITEMS.filter((item) => item.group !== "core");
+  const handleLangChange = (nextLang) => {
+    setLang(nextLang);
+    try {
+      localStorage.setItem("ikhfawird-lang", nextLang);
+    } catch {
+      // উপেক্ষা করবে
+    }
+  };
+
+  const maxCountryWeight = useMemo(() => {
+    const vals = COUNTRIES.map((c) => Number(countryTotals[c.code]) || 0);
+    return Math.max(1, ...vals);
+  }, [countryTotals]);
+
+  const solarNight = useMemo(() => {
+    const now = new Date(utcTick);
+    const utcHours =
+      now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600;
+    const subSolarLon = (12 - utcHours) * 15;
+    const nightCenterLon = ((subSolarLon + 180 + 540) % 360) - 180;
+    const xCenter = ((nightCenterLon + 180) / 360) * 360;
+    return {
+      leftX: (xCenter - 90 + 360) % 360,
+      width: 180,
+    };
+  }, [utcTick]);
+
+  if (!entered) {
+    return (
+      <main className="gate-shell">
+        <img src="/icon.png" alt="IkhfaWird" className="gate-logo" />
+
+        <div className="gate-card">
+          <p className="gate-purpose">{text.entryPurpose}</p>
+          <ul className="gate-rules">
+            <li>{text.rule1}</li>
+            <li>{text.rule2}</li>
+            <li>{text.rule3}</li>
+          </ul>
+        </div>
+
+        <button
+          type="button"
+          className="gate-start-btn"
+          onClick={handleEnterApp}
+        >
+          <span>
+            {text.startDhikr} {rtl ? "←" : "→"}
+          </span>
+        </button>
+      </main>
+    );
+  }
+
+  const coreThree = DHIKR_ITEMS.slice(0, 3);
+  const extraBuiltIn = [...DHIKR_ITEMS.slice(3), ...EXTRA_DHIKR_ITEMS];
+  const currentCount = counts[activeId] || 0;
+  const targetCount = Math.max(1, Number(activeDhikr.target) || 33);
+  const visualBeads = Math.min(100, targetCount);
+  const progressInCycle = currentCount % targetCount;
+  const filledBeads = Math.round((progressInCycle / targetCount) * visualBeads);
+  const center = 140;
+  const ringRadius = 114;
 
   return (
-    <div style={{ minHeight: "100vh", background: theme.bg }}>
-      <main
-        dir={langObj.dir}
-        style={{
-          minHeight: "100vh",
-          maxWidth: "520px",
-          margin: "0 auto",
-          padding: "16px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          gap: "12px"
-        }}
-      >
-        <header
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "8px"
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                backgroundColor: activeUsers > 1 ? "#34d399" : "#fbbf24"
-              }}
-            />
-            <span style={{ fontSize: "13px", opacity: 0.88 }}>
-              {activeUsers > 1 ? `${activeUsers} ${text.activeNow}` : text.soloStart}
-            </span>
+    <>
+      <header className="top-bar">
+        <div className="top-bar-inner">
+          <div className="brand-live">
+            <img src="/icon.png" alt="IkhfaWird" className="header-logo" />
+            <span className="live-dot" aria-hidden="true" />
+            <span className="live-count">{activeUsers}</span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <select
-              aria-label="Country"
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              style={{
-                background: theme.btn,
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.14)",
-                borderRadius: "8px",
-                padding: "4px 6px",
-                fontSize: "12px"
-              }}
-            >
-              {COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-
+          <div className="top-controls">
             <select
               aria-label="Language"
+              className="lang-select"
               value={lang}
-              onChange={(e) => setLang(e.target.value)}
-              style={{
-                background: theme.btn,
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.14)",
-                borderRadius: "8px",
-                padding: "4px 6px",
-                fontSize: "12px"
-              }}
+              onChange={(e) => handleLangChange(e.target.value)}
             >
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.label}
+              {LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.label}
                 </option>
               ))}
             </select>
 
             <button
               type="button"
-              aria-label="Sound"
+              className="icon-flat-btn"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              aria-expanded={settingsOpen}
+              aria-label="Settings"
+            >
+              ⚙
+            </button>
+          </div>
+        </div>
+
+        {settingsOpen && (
+          <div className="settings-drawer">
+            <select
+              aria-label="Country"
+              className="country-select"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+            >
+              {COUNTRIES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {getCountryLabel(item.code, lang)}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="icon-flat-btn"
               onClick={() => setSoundOn((prev) => !prev)}
-              style={{
-                background: theme.btn,
-                color: "#eef6f3",
-                border: "1px solid rgba(255,255,255,0.14)",
-                borderRadius: "8px",
-                padding: "4px 8px",
-                fontSize: "12px",
-                cursor: "pointer"
-              }}
+              aria-label="Toggle sound"
             >
               {soundOn ? "🔊" : "🔇"}
             </button>
+
+            <button
+              type="button"
+              className="icon-flat-btn"
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+            >
+              {theme === "dark" ? "☾" : "☀"}
+            </button>
           </div>
-        </header>
+        )}
+      </header>
 
-        <section
-          onClick={handleTap}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleTap();
-            }
-          }}
-          style={{
-            position: "relative",
-            width: "100%",
-            height: "365px",
-            borderRadius: "20px",
-            background: theme.panel,
-            border: "1px solid rgba(52,211,153,0.18)",
-            overflow: "hidden",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            userSelect: "none"
-          }}
-        >
-          <canvas
-            ref={canvasRef}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%"
-            }}
-          />
+      <main className="app-shell">
+        {tab === "tasbih" && (
+          <div className="main-stack">
+            <button
+              type="button"
+              className="ring-stage"
+              onClick={handleTap}
+              aria-label={getDhikrName(activeDhikr, lang)}
+            >
+              <svg
+                className="ring-svg"
+                viewBox="0 0 280 280"
+                role="img"
+                aria-hidden="true"
+              >
+                {Array.from({ length: visualBeads }).map((_, idx) => {
+                  const angle = (idx / visualBeads) * Math.PI * 2 - Math.PI / 2;
+                  const x = center + Math.cos(angle) * ringRadius;
+                  const y = center + Math.sin(angle) * ringRadius;
+                  const isLastBead = idx === visualBeads - 1;
+                  const isDivider = idx > 0 && idx % 11 === 0;
+                  const filled = idx < filledBeads;
 
-          <svg
-            width="260"
-            height="260"
-            viewBox="0 0 260 260"
-            style={{
-              position: "relative",
-              zIndex: 2,
-              transform: `scale(${tapScale})`,
-              transition: "transform 95ms ease-out"
-            }}
-          >
-            {renderBeadRing(coreItems[0], 68, 33)}
-            {renderBeadRing(coreItems[1], 92, 33)}
-            {activeDhikr.group === "core"
-              ? renderBeadRing(coreItems[2], 116, 34)
-              : renderBeadRing(activeDhikr, 116, 100)}
-          </svg>
+                  return (
+                    <g key={idx}>
+                      {isDivider && (
+                        <line
+                          x1={center + Math.cos(angle) * (ringRadius - 12)}
+                          y1={center + Math.sin(angle) * (ringRadius - 12)}
+                          x2={center + Math.cos(angle) * (ringRadius - 6)}
+                          y2={center + Math.sin(angle) * (ringRadius - 6)}
+                          stroke="var(--divider-tick)"
+                          strokeWidth="1.2"
+                        />
+                      )}
+                      {isLastBead ? (
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={4.2}
+                          fill="none"
+                          stroke={filled ? "var(--bead-done)" : "var(--fg)"}
+                          strokeWidth="1.3"
+                        />
+                      ) : (
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={visualBeads > 40 ? 1.85 : 3.4}
+                          fill={
+                            filled ? "var(--bead-done)" : "var(--bead-empty)"
+                          }
+                        />
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
 
-          <div
-            style={{
-              position: "absolute",
-              zIndex: 3,
-              textAlign: "center",
-              pointerEvents: "none"
-            }}
-          >
-            <div style={{ fontSize: "24px", fontWeight: 700, color: activeDhikr.color }}>
-              {activeDhikr.arabic}
+              <div className="ring-center">
+                <span className="dhikr-arabic" dir="rtl" lang="ar">
+                  {activeDhikr.arabic}
+                </span>
+                <span className="dhikr-name">
+                  {getDhikrName(activeDhikr, lang)}
+                </span>
+                <span className="dhikr-fraction">
+                  {currentCount} / {targetCount}
+                </span>
+              </div>
+            </button>
+
+            <div className="dhikr-row">
+              {coreThree.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`pill-btn${
+                    item.id === activeId ? " is-active" : ""
+                  }`}
+                  onClick={() => handleSelectDhikr(item.id)}
+                >
+                  {getDhikrName(item, lang)}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => setShowMoreDhikr((prev) => !prev)}
+                aria-expanded={showMoreDhikr}
+              >
+                {showMoreDhikr ? "−" : `+ ${text.more}`}
+              </button>
             </div>
-            <div style={{ fontSize: "13px", opacity: 0.85, marginTop: "2px" }}>
-              {activeDhikr.names[lang] || activeDhikr.names.en}
-            </div>
-            <div style={{ fontSize: "22px", fontWeight: 700, marginTop: "6px" }}>
-              {counts[activeId] || 0} / {activeDhikr.target}
-            </div>
+
+            {showMoreDhikr && (
+              <>
+                <div className="dhikr-extra-row">
+                  {[...extraBuiltIn, ...customDhikrs].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`pill-btn${
+                        item.id === activeId ? " is-active" : ""
+                      }`}
+                      onClick={() => handleSelectDhikr(item.id)}
+                    >
+                      {getDhikrName(item, lang)}
+                    </button>
+                  ))}
+                </div>
+
+                {passToken ? (
+                  <form
+                    onSubmit={handleAddCustomDhikr}
+                    className="room-card"
+                    style={{ padding: "12px", gap: "8px" }}
+                  >
+                    <input
+                      type="text"
+                      className="flat-input"
+                      dir="rtl"
+                      placeholder="আরবি পাঠ"
+                      value={customArabic}
+                      onChange={(e) => setCustomArabic(e.target.value)}
+                    />
+                    <div className="room-form-row">
+                      <input
+                        type="text"
+                        className="flat-input"
+                        placeholder="নাম"
+                        value={customTitle}
+                        onChange={(e) => setCustomTitle(e.target.value)}
+                      />
+                      <input
+                        type="number"
+                        min={1}
+                        max={10000}
+                        className="flat-input"
+                        placeholder="লক্ষ্য (100)"
+                        value={customTarget}
+                        onChange={(e) => setCustomTarget(e.target.value)}
+                      />
+                    </div>
+                    <button type="submit" className="room-btn">
+                      + Custom Dhikr
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ width: "100%" }}
+                    onClick={() => setSheet("pass")}
+                  >
+                    + Custom Dhikr ({text.pass})
+                  </button>
+                )}
+              </>
+            )}
+
+            <MoodGuide
+              lang={lang}
+              deviceId={deviceId}
+              title={lang === "bn" ? "মুড ও আয়াত" : "Mood & Verse"}
+            />
           </div>
-        </section>
-
-        <section style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "8px" }}>
-          {coreItems.map((item) => {
-            const selected = activeId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectDhikr(item.id)}
-                style={{
-                  padding: "10px 6px",
-                  borderRadius: "12px",
-                  background: selected ? theme.btn : theme.panel,
-                  color: selected ? item.color : "#d6e6e0",
-                  border: `1px solid ${selected ? item.color : "rgba(255,255,255,0.12)"}`,
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  cursor: "pointer"
-                }}
-              >
-                <div>{item.names[lang] || item.names.en}</div>
-                <div style={{ opacity: 0.8, marginTop: "2px" }}>{counts[item.id] || 0}</div>
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            onClick={() => setDrawerOpen((prev) => !prev)}
-            style={{
-              padding: "10px 6px",
-              borderRadius: "12px",
-              background: isFriday ? "#2c240c" : theme.panel,
-              color: isFriday ? "#fde68a" : "#d6e6e0",
-              border: "1px solid rgba(255,255,255,0.14)",
-              fontSize: "12px",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            + {text.more}
-          </button>
-        </section>
-
-        {drawerOpen && (
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "6px",
-              padding: "12px",
-              borderRadius: "14px",
-              background: theme.panel,
-              border: "1px solid rgba(255,255,255,0.14)"
-            }}
-          >
-            {extraItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  handleSelectDhikr(item.id);
-                  setDrawerOpen(false);
-                }}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "10px",
-                  borderRadius: "10px",
-                  background: activeId === item.id ? theme.btn : "transparent",
-                  color: "#eef6f3",
-                  border: "1px solid rgba(255,255,255,0.08)",
-                  cursor: "pointer"
-                }}
-              >
-                <span>{item.names[lang] || item.names.en}</span>
-                <span style={{ color: item.color }}>{item.arabic}</span>
-              </button>
-            ))}
-          </section>
         )}
 
         <FriendRoom
           totalToday={totalToday}
-          activeColor={activeDhikr.color}
+          activeColor={activeDhikr.color || "#10b981"}
           activeArabic={activeDhikr.arabic}
           labels={text}
+          visible={tab === "circle"}
         />
+      </main>
 
-        {passOpen && (
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "10px",
-              padding: "12px",
-              borderRadius: "14px",
-              background: theme.panel,
-              border: "1px solid rgba(255,255,255,0.14)"
-            }}
-          >
-            <form onSubmit={handleUnlockPass} style={{ display: "flex", gap: "6px" }}>
-              <input
-                type="text"
-                value={passInput}
-                onChange={(e) => setPassInput(e.target.value)}
-                placeholder="NW-XXXX-XXXX"
-                style={{
-                  flex: 1,
-                  padding: "8px 10px",
-                  borderRadius: "8px",
-                  background: theme.bg,
-                  color: "#eef6f3",
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  fontSize: "13px"
-                }}
-              />
-              <button
-                type="submit"
-                style={{
-                  padding: "8px 12px",
-                  borderRadius: "8px",
-                  background: theme.btn,
-                  color: theme.accent,
-                  border: `1px solid ${theme.accent}`,
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  cursor: "pointer"
-                }}
-              >
-                {text.unlock || "Unlock"}
-              </button>
-            </form>
-
-            {passStatus && (
-              <div style={{ fontSize: "11px", opacity: 0.85 }}>{passStatus}</div>
-            )}
-
-            {!passToken && (
-              <form
-                onSubmit={handleOrderSubmitOrCheck}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: "6px",
-                  paddingTop: "8px",
-                  borderTop: "1px solid rgba(255,255,255,0.1)"
-                }}
-              >
-                <div style={{ fontSize: "11px", opacity: 0.8 }}>
-                  bKash / Nagad: <strong>{PAYMENT_NUMBER}</strong> ({PASS_PRICE_LABEL})
-                </div>
-                <div style={{ display: "flex", gap: "6px" }}>
-                  <select
-                    aria-label="Method"
-                    value={orderMethod}
-                    onChange={(e) => setOrderMethod(e.target.value)}
-                    style={{
-                      padding: "8px",
-                      borderRadius: "8px",
-                      background: theme.bg,
-                      color: "#eef6f3",
-                      border: "1px solid rgba(255,255,255,0.18)",
-                      fontSize: "12px"
-                    }}
-                  >
-                    <option value="bkash">bKash</option>
-                    <option value="nagad">Nagad</option>
-                  </select>
-                  <input
-                    type="text"
-                    value={orderTrx}
-                    onChange={(e) => setOrderTrx(e.target.value)}
-                    placeholder="TrxID"
-                    style={{
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: "8px",
-                      background: theme.bg,
-                      color: "#eef6f3",
-                      border: "1px solid rgba(255,255,255,0.18)",
-                      fontSize: "12px"
-                    }}
-                  />
-                  <button
-                    type="submit"
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: "8px",
-                      background: theme.btn,
-                      color: "#eef6f3",
-                      border: "1px solid rgba(255,255,255,0.22)",
-                      fontSize: "12px",
-                      cursor: "pointer"
-                    }}
-                  >
-                    TrxID
-                  </button>
-                </div>
-                {orderStatus && (
-                  <div style={{ fontSize: "11px", color: theme.accent }}>{orderStatus}</div>
-                )}
-              </form>
-            )}
-
-            {passToken && (
-              <>
-                <div style={{ fontSize: "12px", opacity: 0.88 }}>
-                  {lifetimeStats.total.toLocaleString()} • {lifetimeStats.days}d
-                </div>
-                <div style={{ display: "flex", gap: "6px" }}>
-                  {THEMES.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        setThemeId(t.id);
-                        try {
-                          localStorage.setItem("noorwave-theme", t.id);
-                        } catch {
-                          // স্টোরেজ বন্ধ থাকলে উপেক্ষা করবে
-                        }
-                      }}
-                      style={{
-                        width: "26px",
-                        height: "26px",
-                        borderRadius: "50%",
-                        background: t.accent,
-                        border:
-                          themeId === t.id ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.3)",
-                        cursor: "pointer"
-                      }}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </section>
-        )}
-
-        <footer style={{ display: "flex", flexDirection: "column", gap: "8px", textAlign: "center" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
-            <span style={{ fontSize: "13px", opacity: 0.88 }}>
-              {text.todayTotal}: <strong>{totalToday}</strong>
-              {displayedGlobal > totalToday ? `  •  🌐 ${displayedGlobal.toLocaleString()}` : ""}
+      {sheet === "map" && (
+        <section className="sheet-box" aria-label="Global map">
+          <div className="sheet-head">
+            <span>
+              {text.todayTotal}: {totalToday} · {displayedGlobal}
             </span>
+            <button
+              type="button"
+              className="icon-flat-btn"
+              onClick={() => setSheet(null)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+          </div>
 
-            <div style={{ display: "flex", gap: "6px" }}>
+          <svg className="map-svg" viewBox="0 0 360 160" role="img">
+            <rect
+              x={solarNight.leftX}
+              y={0}
+              width={Math.min(solarNight.width, 360 - solarNight.leftX)}
+              height={160}
+              fill="var(--map-night)"
+            />
+            {solarNight.leftX + solarNight.width > 360 && (
+              <rect
+                x={0}
+                y={0}
+                width={solarNight.leftX + solarNight.width - 360}
+                height={160}
+                fill="var(--map-night)"
+              />
+            )}
+
+            <path
+              d={`M 0 ${82 + Math.sin(utcTick / 4000) * 3} Q 90 74 180 82 T 360 82`}
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="0.8"
+            />
+
+            {COUNTRIES.map((item) => {
+              const pt = project(item.lat, item.lon, 360, 160);
+              const val = Number(countryTotals[item.code]) || 0;
+              const ratio =
+                Math.log(val + 1) / Math.log(maxCountryWeight + 1);
+              const r = 2.4 + ratio * (6.2 - 2.4);
+              const isMine = item.code === country;
+
+              return (
+                <g key={item.code}>
+                  {isMine && (
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={r + 3.2}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="1.2"
+                    />
+                  )}
+                  <circle cx={pt.x} cy={pt.y} r={r} fill="var(--accent)" />
+                </g>
+              );
+            })}
+          </svg>
+
+          <div className="country-list">
+            {COUNTRIES.map((item) => (
+              <div className="country-item" key={item.code}>
+                <span>{getCountryLabel(item.code, lang)}</span>
+                <span>{Number(countryTotals[item.code]) || 0}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {sheet === "pass" && (
+        <section className="sheet-box" aria-label="Pass">
+          <div className="sheet-head">
+            <span>
+              IkhfaWird {text.pass} · {PASS_PRICE_LABEL}
+            </span>
+            <button
+              type="button"
+              className="icon-flat-btn"
+              onClick={() => setSheet(null)}
+              aria-label="Close"
+            >
+              ×
+            </button>
+          </div>
+
+          <form onSubmit={handleUnlockPass} className="room-form-row">
+            <input
+              type="text"
+              className="flat-input"
+              placeholder="IW-XXXX-XXXX"
+              value={passInput}
+              onChange={(e) => setPassInput(e.target.value)}
+            />
+            <button type="submit" className="room-btn">
+              {text.unlock}
+            </button>
+          </form>
+
+          {passStatus && <p className="room-note">{passStatus}</p>}
+          {passToken && lifetimeStats.total > 0 && (
+            <p className="room-note">
+              {lifetimeStats.total} · {lifetimeStats.days}d
+            </p>
+          )}
+
+          <div className="pass-pay-row">
+            <button
+              type="button"
+              className="room-btn"
+              onClick={() => {
+                setOrderMethod("bkash");
+                navigator.clipboard?.writeText(PAYMENT_NUMBER).catch(() => {});
+              }}
+              style={{
+                borderColor:
+                  orderMethod === "bkash"
+                    ? "var(--accent)"
+                    : "var(--border-strong)",
+              }}
+            >
+              bKash: {PAYMENT_NUMBER}
+            </button>
+            <button
+              type="button"
+              className="room-btn"
+              onClick={() => {
+                setOrderMethod("nagad");
+                navigator.clipboard?.writeText(PAYMENT_NUMBER).catch(() => {});
+              }}
+              style={{
+                borderColor:
+                  orderMethod === "nagad"
+                    ? "var(--accent)"
+                    : "var(--border-strong)",
+              }}
+            >
+              Nagad: {PAYMENT_NUMBER}
+            </button>
+          </div>
+
+          <form
+            onSubmit={handleOrderSubmitOrCheck}
+            className="room-form-row"
+          >
+            <input
+              type="text"
+              className="flat-input"
+              placeholder="TrxID"
+              value={orderTrx}
+              onChange={(e) => setOrderTrx(e.target.value)}
+            />
+            <button type="submit" className="room-btn">
+              TrxID
+            </button>
+          </form>
+
+          {orderStatus && <p className="room-note">{orderStatus}</p>}
+        </section>
+      )}
+
+      <footer className="bottom-dock">
+        <div className="bottom-dock-inner">
+          <nav className="floating-tabs" aria-label="Primary tabs">
+            <button
+              type="button"
+              className={`tab-btn${tab === "tasbih" ? " is-active" : ""}`}
+              onClick={() => setTab("tasbih")}
+            >
+              {text.tabTasbih}
+            </button>
+            <button
+              type="button"
+              className={`tab-btn${tab === "circle" ? " is-active" : ""}`}
+              onClick={() => setTab("circle")}
+            >
+              {text.tabCircle}
+            </button>
+          </nav>
+
+          <div className="footer-strip">
+            <button
+              type="button"
+              className="strip-btn"
+              onClick={() =>
+                setSheet((prev) => (prev === "map" ? null : "map"))
+              }
+            >
+              {totalToday} / {displayedGlobal}
+            </button>
+
+            <div className="strip-right">
               <button
                 type="button"
-                onClick={() => setPassOpen((prev) => !prev)}
-                style={{
-                  background: theme.btn,
-                  color: passToken ? theme.accent : "#eef6f3",
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  borderRadius: "10px",
-                  padding: "6px 10px",
-                  fontSize: "12px",
-                  cursor: "pointer"
-                }}
+                className="strip-btn"
+                onClick={() =>
+                  setSheet((prev) => (prev === "pass" ? null : "pass"))
+                }
               >
-                {text.pass || "Pass"}
+                {text.pass}
               </button>
-
               <button
                 type="button"
+                className="strip-btn"
                 onClick={handleSaveCard}
-                style={{
-                  background: theme.btn,
-                  color: "#eef6f3",
-                  border: "1px solid rgba(52,211,153,0.35)",
-                  borderRadius: "10px",
-                  padding: "6px 12px",
-                  fontSize: "12px",
-                  cursor: "pointer"
-                }}
               >
                 ↓ {text.poster}
               </button>
             </div>
           </div>
-
-          <div style={{ fontSize: "11px", opacity: 0.6 }}>{text.noChatNote}</div>
-
-          {activeSponsor && (
-            <a
-              href={activeSponsor.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontSize: "11px", color: "#93c5fd", textDecoration: "none", opacity: 0.85 }}
-            >
-              {activeSponsor.name}
-            </a>
-          )}
-        </footer>
-      </main>
-    </div>
+        </div>
+      </footer>
+    </>
   );
 }
+
