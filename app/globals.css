@@ -70,7 +70,16 @@ input {
 
 button {
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+
+.settings-drawer {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 
 .app-shell {
   min-height: 100dvh;
