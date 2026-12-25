@@ -203,6 +203,47 @@ export default function HomePage() {
   const [lifetimeStats, setLifetimeStats] = useState({ total: 0, days: 0 });
   const [deviceId, setDeviceId] = useState("anon");
   const [utcTick, setUtcTick] = useState(() => Date.now());
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isStandalone, setIsStandalone] = useState(false);
+  const [installHint, setInstallHint] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true;
+    setIsStandalone(standalone);
+
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+      setInstallHint(false);
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+      setIsStandalone(true);
+      setInstallHint(false);
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        setInstallPrompt(null);
+      }
+      return;
+    }
+    setInstallHint((prev) => !prev);
+  };
 
   const channelRef = useRef(null);
   const audioCtxRef = useRef(null);
@@ -779,6 +820,53 @@ export default function HomePage() {
             >
               {theme === "dark" ? "☾" : "☀"}
             </button>
+                          {!isStandalone &&
+            (() => {
+              const INSTALL_I18N = {
+                en: ["Install App", "Open browser menu (⋮ or Share) and choose Add to Home screen."],
+                bn: ["অ্যাপ ইনস্টল", "ব্রাউজার মেনু (⋮ বা Share) থেকে Add to Home screen নির্বাচন করুন।"],
+                ar: ["تثبيت التطبيق", "افتح قائمة المتصفح (⋮ أو مشاركة) واختر إضافة إلى الشاشة الرئيسية."],
+                ur: ["ایپ انسٹال کریں", "براؤزر مینو (⋮ یا Share) کھول کر Add to Home screen منتخب کریں۔"],
+                fa: ["نصب برنامه", "منوی مرورگر (⋮ یا Share) را باز کرده و Add to Home screen را بزنید."],
+                ps: ["اپ نصب کړئ", "د براوزر مینو (⋮ یا Share) پرانیزئ او Add to Home screen وټاکئ."],
+                id: ["Pasang Aplikasi", "Buka menu browser (⋮ atau Bagikan) lalu pilih Tambahkan ke layar utama."],
+                tr: ["Uygulamayı Yükle", "Tarayıcı menüsünü (⋮ veya Paylaş) açıp Ana ekrana ekle seçeneğini seçin."],
+                fr: ["Installer l'app", "Ouvrez le menu du navigateur (⋮ ou Partager) et choisissez Ajouter à l'écran d'accueil."],
+                hi: ["ऐप इंस्टॉल करें", "ब्राउज़र मेनू (⋮ या Share) खोलें और Add to Home screen चुनें।"],
+                ha: ["Saka Manhaja", "Buɗe menu na browser (⋮ ko Share) ka zaɓi Add to Home screen."],
+                sw: ["Sakinisha Programu", "Fungua menyu ya kivinjari (⋮ au Shiriki) kisha chagua Ongeza kwenye skrini ya kwanza."],
+                ru: ["Установить", "Откройте меню браузера (⋮ или Поделиться) и выберите На экран Домой."],
+                uz: ["Ilovani o'rnatish", "Brauzer menyusini (⋮ yoki Ulashish) ochib, Bosh ekranga qo'shish ni tanlang."],
+                az: ["Tətbiqi quraşdır", "Brauzer menyusunu (⋮ və ya Paylaş) açıb Əsas ekrana əlavə et seçin."],
+                de: ["App installieren", "Browser-Menü (⋮ oder Teilen) öffnen und Zum Startbildschirm hinzufügen wählen."],
+                es: ["Instalar app", "Abre el menú del navegador (⋮ o Compartir) y elige Añadir a pantalla de inicio."],
+                so: ["Rakib App-ka", "Fur liiska biraawsarka (⋮ ama La wadaag) oo dooro Ku dar shaashadda hore."],
+              };
+              const [btnLabel, hintText] = INSTALL_I18N[lang] || INSTALL_I18N.en;
+              return (
+                <>
+                  <button
+                    type="button"
+                    className="icon-flat-btn"
+                    onClick={handleInstallClick}
+                  >
+                    📲 {btnLabel}
+                  </button>
+                  {installHint && (
+                    <div
+                      style={{
+                        width: "100%",
+                        fontSize: "11.5px",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      {hintText}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+
           </div>
         )}
       </header>
