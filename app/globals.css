@@ -78,7 +78,7 @@ button {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: 62px 16px 124px;
+  padding: 66px 16px 124px;
 }
 
 /* Entry Gate */
@@ -275,7 +275,7 @@ button {
 
 .ring-stage {
   width: 100%;
-  max-width: 268px;
+  max-width: 244px;
   aspect-ratio: 1 / 1;
   position: relative;
   display: flex;
