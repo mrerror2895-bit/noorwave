@@ -977,7 +977,28 @@ export default function HomePage() {
             </button>
           </div>
 
-          <svg className="map-svg" viewBox="0 0 360 160" role="img">
+                    <svg
+            className="map-svg"
+            viewBox="0 0 360 160"
+            width="100%"
+            style={{
+              width: "100%",
+              height: "auto",
+              aspectRatio: "360 / 160",
+              display: "block",
+              flexShrink: 0,
+            }}
+            role="img"
+            aria-label="Global map"
+          >
+            <g fill="var(--border)" opacity="0.55">
+              <path d="M22 26 L88 22 L106 42 L94 68 L76 78 L66 64 L44 58 L28 42 Z" />
+              <path d="M88 84 L118 88 L130 112 L114 144 L98 148 L92 122 L84 102 Z" />
+              <path d="M164 26 L206 24 L212 44 L196 54 L168 52 L160 38 Z" />
+              <path d="M162 60 L204 58 L222 86 L208 128 L188 134 L176 106 L158 84 Z" />
+              <path d="M210 24 L318 28 L328 56 L296 78 L256 84 L224 72 L208 50 Z" />
+              <path d="M286 104 L328 106 L334 132 L308 138 L284 128 Z" />
+            </g>
             <rect
               x={solarNight.leftX}
               y={0}
@@ -994,14 +1015,12 @@ export default function HomePage() {
                 fill="var(--map-night)"
               />
             )}
-
             <path
               d={`M 0 ${82 + Math.sin(utcTick / 4000) * 3} Q 90 74 180 82 T 360 82`}
               fill="none"
               stroke="var(--border)"
               strokeWidth="0.8"
             />
-
             {COUNTRIES.map((item) => {
               const pt = project(item.lat, item.lon, 360, 160);
               const val = Number(countryTotals[item.code]) || 0;
@@ -1027,6 +1046,7 @@ export default function HomePage() {
               );
             })}
           </svg>
+
 
           <div className="country-list">
             {COUNTRIES.map((item) => (
