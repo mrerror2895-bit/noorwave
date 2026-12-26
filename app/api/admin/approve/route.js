@@ -9,22 +9,23 @@ function isAuthorized(request) {
 
 function getSupabaseClient() {
   const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
-  const supabaseKey = (
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    ""
-  ).trim();
-  if (!supabaseUrl || !supabaseKey) return null;
-  return createClient(supabaseUrl, supabaseKey);
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  if (!supabaseUrl) return { error: "missing_supabase_url" };
+  if (!serviceKey) return { error: "missing_service_role_key" };
+  return {
+    client: createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    }),
+  };
 }
 
 export async function GET(request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   }
-  const client = getSupabaseClient();
-  if (!client) {
-    return NextResponse.json({ ok: false, reason: "server_not_configured" }, { status: 500 });
+  const { client, error: configError } = getSupabaseClient();
+  if (configError) {
+    return NextResponse.json({ ok: false, reason: configError }, { status: 500 });
   }
 
   const { data, error } = await client
@@ -34,7 +35,10 @@ export async function GET(request) {
     .limit(50);
 
   if (error) {
-    return NextResponse.json({ ok: false, reason: "fetch_failed" }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, reason: `fetch_failed: ${error.message}` },
+      { status: 500 }
+    );
   }
   return NextResponse.json({ ok: true, orders: data || [] });
 }
@@ -43,9 +47,9 @@ export async function POST(request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   }
-  const client = getSupabaseClient();
-  if (!client) {
-    return NextResponse.json({ ok: false, reason: "server_not_configured" }, { status: 500 });
+  const { client, error: configError } = getSupabaseClient();
+  if (configError) {
+    return NextResponse.json({ ok: false, reason: configError }, { status: 500 });
   }
 
   const body = await request.json();
@@ -59,7 +63,10 @@ export async function POST(request) {
   });
 
   if (error || !data) {
-    return NextResponse.json({ ok: false, reason: "approve_failed" }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, reason: `approve_failed: ${error?.message || "no_data"}` },
+      { status: 500 }
+    );
   }
   return NextResponse.json({ ok: true, trxId, code: data });
 }
