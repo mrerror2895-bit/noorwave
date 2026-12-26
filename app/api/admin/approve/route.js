@@ -1,25 +1,32 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const adminSecret = process.env.ADMIN_SECRET;
-
 function isAuthorized(request) {
-  const header = request.headers.get("x-admin-secret") || "";
-  return Boolean(adminSecret) && header === adminSecret;
+  const expected = (process.env.ADMIN_SECRET || "").trim();
+  const header = (request.headers.get("x-admin-secret") || "").trim();
+  return Boolean(expected) && header === expected;
+}
+
+function getSupabaseClient() {
+  const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+  const supabaseKey = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    ""
+  ).trim();
+  if (!supabaseUrl || !supabaseKey) return null;
+  return createClient(supabaseUrl, supabaseKey);
 }
 
 export async function GET(request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   }
-  if (!supabaseUrl || !supabaseKey) {
+  const client = getSupabaseClient();
+  if (!client) {
     return NextResponse.json({ ok: false, reason: "server_not_configured" }, { status: 500 });
   }
 
-  const client = createClient(supabaseUrl, supabaseKey);
   const { data, error } = await client
     .from("pass_orders")
     .select("trx_id, method, status, assigned_code, created_at")
@@ -36,7 +43,8 @@ export async function POST(request) {
   if (!isAuthorized(request)) {
     return NextResponse.json({ ok: false, reason: "unauthorized" }, { status: 401 });
   }
-  if (!supabaseUrl || !supabaseKey) {
+  const client = getSupabaseClient();
+  if (!client) {
     return NextResponse.json({ ok: false, reason: "server_not_configured" }, { status: 500 });
   }
 
@@ -46,9 +54,8 @@ export async function POST(request) {
     return NextResponse.json({ ok: false, reason: "invalid_trx" }, { status: 400 });
   }
 
-  const client = createClient(supabaseUrl, supabaseKey);
   const { data, error } = await client.rpc("approve_pass_order", {
-    p_trx_id: trxId
+    p_trx_id: trxId,
   });
 
   if (error || !data) {
