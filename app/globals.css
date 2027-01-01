@@ -542,3 +542,17 @@ input {
   font-size: 11.5px;
   white-space: nowrap;
 }
+.mood-grid button {
+  min-height: 38px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.mood-grid button.is-active,
+.mood-grid button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
